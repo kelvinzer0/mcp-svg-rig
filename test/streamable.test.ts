@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { callApp, INITIALIZE_BODY, jsonPost, makeApp, SseReader } from "./helpers";
 import type { McpApp } from "../src/factory";
+import { EventLog } from "../src/session/session";
 
 async function initializeJson(app: McpApp): Promise<{ sessionId: string; body: any }> {
   const res = await callApp(app, "/mcp", jsonPost(INITIALIZE_BODY, { accept: "application/json" }));
@@ -135,6 +136,21 @@ describe("Streamable HTTP transport (JSON response mode)", () => {
     } finally {
       await reader.close();
     }
+  });
+});
+
+describe("EventLog.since (resumability opt-in semantics)", () => {
+  it("replays nothing without Last-Event-ID, and only newer events with one", () => {
+    const log = new EventLog(10);
+    log.append("a");
+    log.append("b");
+    log.append("c");
+    expect(log.since(null)).toEqual([]);
+    expect(log.since(undefined)).toEqual([]);
+    expect(log.since("")).toEqual([]);
+    expect(log.since("not-a-number")).toEqual([]);
+    expect(log.since("0").map((e) => e.data)).toEqual(["a", "b", "c"]);
+    expect(log.since("2").map((e) => e.data)).toEqual(["c"]);
   });
 });
 

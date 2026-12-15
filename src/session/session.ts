@@ -58,13 +58,18 @@ export class EventLog {
     return stored;
   }
 
-  /** Events after `lastEventId` (all buffered events when absent/invalid). */
+  /**
+   * Events after `lastEventId` — replay is strictly opt-in via the client's
+   * `Last-Event-ID` header (Streamable HTTP resumability). A fresh GET
+   * stream without that header carries live events only: replaying past
+   * POST responses there would deliver duplicates with request ids the
+   * client no longer knows (observed as "unknown message ID" transport
+   * errors in strict clients such as OpenCode's).
+   */
   since(lastEventId: string | null | undefined): StoredSseEvent[] {
-    if (lastEventId === null || lastEventId === undefined || lastEventId === "") {
-      return [...this.events];
-    }
+    if (!lastEventId) return [];
     const after = Number.parseInt(lastEventId, 10);
-    if (!Number.isFinite(after)) return [...this.events];
+    if (!Number.isFinite(after)) return [];
     return this.events.filter((e) => e.seq > after);
   }
 
