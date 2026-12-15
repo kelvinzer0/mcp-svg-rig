@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rig anjing berkaki empat</title>
+<meta name="claude:search" content="Demo anjing SVG berkaki empat dengan paku sendi. Pilih gerakan idle, jalan, lari, atau duduk, atau geser tiap sendi sendiri dan tampilkan titik pakunya.">
+<style>
+:root{box-sizing:border-box;--bg:#eaf0e6;--stage:#fff;--ink:#263126;--line:#bccab8;--on:#3f6b3a;--ont:#fff;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#18211a;--stage:#223026;--ink:#e8f0e5;--line:#405443;--on:#9fd08f;--ont:#14200f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#18211a;--stage:#223026;--ink:#e8f0e5;--line:#405443;--on:#9fd08f;--ont:#14200f;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:12px}
+svg{display:block;width:100%;max-height:50vh;background:var(--stage);border-radius:14px}
+.row{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+button{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:inherit}
+button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--ont)}
+label{display:grid;grid-template-columns:120px 1fr 40px;gap:8px;align-items:center;margin:6px 0}
+input{accent-color:var(--on);width:100%}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="-90 -120 300 210" role="img" aria-label="Anjing">
+  <line x1="-90" y1="70" x2="210" y2="70" stroke="#8a9c86" stroke-width="2"/>
+  <g id="badan">
+    <g id="belakangJauh"></g><g id="depanJauh"></g>
+    <g id="ekor"><rect x="-7" y="-52" width="14" height="62" rx="7" fill="#c9843d"/></g>
+    <rect x="-22" y="-28" width="144" height="52" rx="26" fill="#d99548"/>
+    <g id="kepala">
+      <rect x="-13" y="-34" width="26" height="46" rx="13" fill="#d99548"/>
+      <rect x="-18" y="-60" width="52" height="44" rx="20" fill="#e3a458"/>
+      <rect x="18" y="-40" width="32" height="22" rx="11" fill="#f4d3a4"/>
+      <circle cx="49" cy="-34" r="5" fill="#2b2118"/><circle cx="14" cy="-44" r="4" fill="#2b2118"/>
+      <rect x="-14" y="-62" width="18" height="38" rx="9" fill="#8a5427"/>
+    </g>
+    <g id="belakangDekat"></g><g id="depanDekat"></g>
+  </g>
+  <g id="paku" display="none"></g>
+</svg>
+<div class="row" id="mode"></div>
+<div class="row"><button id="pin" aria-pressed="false">Tampilkan paku sendi</button></div>
+<div id="sliders"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const kaki=c=>`<rect x="-9" y="-12" width="18" height="82" rx="9" fill="${c}"/><rect x="-9" y="58" width="23" height="12" rx="6" fill="#f4d3a4"/>`;
+for(const k of ['belakangJauh','depanJauh'])$(k).innerHTML=kaki('#a96d30');
+for(const k of ['belakangDekat','depanDekat'])$(k).innerHTML=kaki('#c9843d');
+
+// nama: [x, y, min, max, label]  (semua anak badan)
+const J={kepala:[108,-10,-40,50,'Kepala'],ekor:[-14,-10,-110,30,'Ekor'],
+ depanDekat:[100,0,-70,70,'Depan dekat'],depanJauh:[92,0,-70,70,'Depan jauh'],
+ belakangDekat:[0,0,-85,70,'Belakang dekat'],belakangJauh:[-8,0,-85,70,'Belakang jauh']};
+const NAMA=['badan',...Object.keys(J)];
+const pos={},manual={};let mode='idle',t=0,turun=0,turunManual=0;
+
+const pose=(badan,kepala,ekor,dd,dj,bd,bj)=>({badan,kepala,ekor,depanDekat:dd,depanJauh:dj,belakangDekat:bd,belakangJauh:bj});
+const s=Math.sin;
+const gerak={
+ idle:t=>pose(0,s(t)*5,-45+s(t*5)*20,0,0,0,0),
+ jalan:t=>{const a=s(t*2.5)*24;return pose(s(t*5)*1.5,s(t*5)*3,-50+s(t*4)*12,a,-a,-a,a)},
+ lari:t=>{const a=s(t*5);return pose(a*7,-a*7,-80+a*10,-a*50,-s(t*5-.5)*50,a*50,s(t*5-.5)*50)},
+ duduk:t=>pose(-30,28+s(t)*4,30,30,30,-50,-50),
+ manual:()=>manual
+};
+
+for(const k of NAMA){
+  pos[k]=manual[k]=0;
+  const [,,min,max,label]=J[k]||[0,0,-35,35,'Badan'];
+  $('sliders').insertAdjacentHTML('beforeend',`<label>${label}<input type="range" id="s-${k}" min="${min}" max="${max}" value="0"><output id="o-${k}">0°</output></label>`);
+  $('s-'+k).oninput=e=>{if(mode!=='manual')keManual();manual[k]=+e.target.value};
+}
+for(const m in gerak){
+  const b=document.createElement('button');b.textContent=m[0].toUpperCase()+m.slice(1);b.dataset.m=m;
+  b.onclick=()=>m==='manual'?keManual():setMode(m);$('mode').append(b);
+}
+function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))}
+function keManual(){Object.assign(manual,pos);turunManual=turun;setMode('manual')}
+setMode(matchMedia('(prefers-reduced-motion: reduce)').matches?'manual':'idle');
+$('pin').onclick=()=>{const on=$('pin').getAttribute('aria-pressed')!=='true';$('pin').setAttribute('aria-pressed',on);$('paku').setAttribute('display',on?'inline':'none')};
+
+let last;
+function frame(now){
+  const dt=Math.min((now-(last??now))/1000,.05);last=now;t+=dt*2.5;
+  const target=gerak[mode](t), f=1-Math.pow(.75,dt*33);
+  for(const k of NAMA){
+    pos[k]+=(target[k]-pos[k])*f;
+    $('s-'+k).value=pos[k];$('o-'+k).value=Math.round(pos[k])+'°';
+  }
+  const goal=mode==='duduk'?50:mode==='manual'?turunManual:mode==='lari'?-Math.abs(s(t*5))*12:0;
+  turun+=(goal-turun)*f;
+  $('badan').setAttribute('transform',`translate(0 ${turun}) rotate(${pos.badan})`);
+  const a=pos.badan*Math.PI/180;let dots='';
+  for(const k in J){
+    const [x,y]=J[k];
+    $(k).setAttribute('transform',`translate(${x} ${y}) rotate(${pos[k]})`);
+    dots+=`<circle cx="${x*Math.cos(a)-y*Math.sin(a)}" cy="${x*Math.sin(a)+y*Math.cos(a)+turun}" r="3.5" fill="#ff3b6b" stroke="#fff"/>`;
+  }
+  $('paku').innerHTML=dots;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

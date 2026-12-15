@@ -1,0 +1,24 @@
+{
+  // Schema: https://developers.cloudflare.com/workers/wrangler/configuration/
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mcp-svg-rig",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-03-25",
+  "durable_objects": {
+    "bindings": [
+      { "name": "MCP_SESSION", "class_name": "SessionDO" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["SessionDO"] }
+  ],
+  // Optional runtime config (set real values with `wrangler secret put` / dashboard):
+  // "vars": {
+  //   "ALLOWED_ORIGINS": "https://example.com",
+  //   "MCP_STREAMABLE_MODE": "sse-if-accepted",
+  //   "MCP_SESSION_TTL_SECONDS": "3600"
+  // }
+  "observability": {
+    "enabled": true
+  }
+}

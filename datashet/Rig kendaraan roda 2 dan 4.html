@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rig kendaraan roda 2 dan 4</title>
+<meta name="claude:search" content="Demo motor dan mobil SVG dengan roda berputar pada paku sendi. Pilih diam, jalan, ngebut, rem, atau wheelie, atau atur kecepatan, kemiringan, dan suspensi sendiri.">
+<style>
+:root{box-sizing:border-box;--bg:#e9ebf2;--stage:#fff;--ink:#22263a;--line:#c0c5d8;--on:#3b4aa8;--ont:#fff;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a27;--stage:#242839;--ink:#e8eaf5;--line:#464c68;--on:#a9b4ff;--ont:#141830;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171a27;--stage:#242839;--ink:#e8eaf5;--line:#464c68;--on:#a9b4ff;--ont:#141830;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:12px}
+svg{display:block;width:100%;background:var(--stage);border-radius:14px}
+.row{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+button{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:inherit}
+button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--ont)}
+label{display:grid;grid-template-columns:100px 1fr 40px;gap:8px;align-items:center;margin:8px 0}
+input{accent-color:var(--on);width:100%}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="-120 -100 240 175" role="img" aria-label="Kendaraan">
+  <line x1="-120" y1="54" x2="120" y2="54" stroke="#8f94aa" stroke-width="2"/>
+  <line id="jalanan" x1="-160" y1="64" x2="160" y2="64" stroke="#8f94aa" stroke-width="3" stroke-dasharray="20 20"/>
+  <g id="kendaraan"><g id="roda0"></g><g id="roda1"></g><g id="badan"></g><g id="paku" display="none"></g></g>
+</svg>
+<div class="row" id="jenis"></div>
+<div class="row" id="mode"></div>
+<div class="row"><button id="pin" aria-pressed="false">Tampilkan paku sendi</button></div>
+<div id="sliders"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const roda=`<circle r="24" fill="#23252d"/><circle r="15" fill="#cfd3df"/><path d="M-15 0H15M0-15V15" stroke="#5b6072" stroke-width="3"/><circle r="4" fill="#5b6072"/>`;
+const V={
+ Motor:{x:58,svg:`<path d="M-58 30L-22 2M58 30L34-34" stroke="#7b8195" stroke-width="9" stroke-linecap="round"/>
+  <rect x="-24" y="0" width="44" height="30" rx="9" fill="#5b6072"/>
+  <path d="M-52-12Q-30-24-6-14Q10-34 34-30L44-12Q30 8 4 8L-30 4Z" fill="#d6473b"/>
+  <rect x="-44" y="-22" width="44" height="11" rx="5.5" fill="#23252d"/>
+  <path d="M34-34L28-48H14" fill="none" stroke="#23252d" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="44" cy="-26" r="8" fill="#ffd866"/>`},
+ Mobil:{x:56,svg:`<path d="M-92 26V-4Q-92-14-80-14H-58L-36-48Q-32-52-26-52H28Q36-52 42-44L60-16L84-12Q94-10 94 2V26H86A30 30 0 0 0 26 26H-26A30 30 0 0 0-86 26Z" fill="#2f8f7f"/>
+  <path d="M-48-16L-30-44H-4V-16ZM4-16V-44H30L48-16Z" fill="#cfeaf5"/>
+  <circle cx="86" cy="0" r="5" fill="#ffd866"/><rect x="-92" y="-4" width="7" height="12" rx="3" fill="#d6473b"/>`}
+};
+let jenis,mode,sudut=0,geser=0,t=0;
+const now_={laju:0,miring:0,susp:0,angkat:0},manual={...now_};
+const M={
+ diam:()=>({laju:0,miring:0,susp:Math.sin(t*30)*.6,angkat:0}),
+ jalan:()=>({laju:40,miring:0,susp:Math.sin(t*9)*2,angkat:0}),
+ ngebut:()=>({laju:100,miring:-4,susp:Math.sin(t*22)*2,angkat:0}),
+ rem:()=>({laju:0,miring:8,susp:4,angkat:0}),
+ wheelie:()=>({laju:55,miring:0,susp:0,angkat:jenis==='Motor'?32:16}),
+ manual:()=>manual
+};
+const S={laju:['Kecepatan',-100,100],miring:['Miring badan',-12,12],susp:['Suspensi',-6,8],angkat:['Angkat depan',0,45]};
+for(const k in S){
+  const [label,min,max]=S[k];
+  $('sliders').insertAdjacentHTML('beforeend',`<label>${label}<input type="range" id="s-${k}" min="${min}" max="${max}" value="0"><output id="o-${k}">0</output></label>`);
+  $('s-'+k).oninput=e=>{if(mode!=='manual'){Object.assign(manual,now_);pilih('mode','manual')}manual[k]=+e.target.value};
+}
+function pilih(grup,v){
+  if(grup==='jenis'){jenis=v;$('badan').innerHTML=V[v].svg;$('roda0').innerHTML=$('roda1').innerHTML=roda}else mode=v;
+  document.querySelectorAll(`#${grup} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+}
+function tombol(grup,daftar){for(const v of daftar){
+  const b=document.createElement('button');b.textContent=v[0].toUpperCase()+v.slice(1);b.dataset.v=v;
+  b.onclick=()=>{if(v==='manual')Object.assign(manual,now_);pilih(grup,v)};$(grup).append(b);
+}}
+tombol('jenis',Object.keys(V));tombol('mode',Object.keys(M));
+pilih('jenis','Motor');pilih('mode',matchMedia('(prefers-reduced-motion: reduce)').matches?'manual':'jalan');
+$('pin').onclick=()=>{const on=$('pin').getAttribute('aria-pressed')!=='true';$('pin').setAttribute('aria-pressed',on);$('paku').setAttribute('display',on?'inline':'none')};
+
+let last;
+function frame(now){
+  const dt=Math.min((now-(last??now))/1000,.05);last=now;t+=dt;
+  const target=M[mode](), f=1-Math.pow(.9,dt*60);
+  for(const k in S){
+    now_[k]+=(target[k]-now_[k])*f;
+    $('s-'+k).value=now_[k];$('o-'+k).value=Math.round(now_[k]);
+  }
+  const x=V[jenis].x, v=now_.laju*3;
+  geser=(geser+v*dt)%40;sudut=(sudut+v*dt/24*180/Math.PI)%360;
+  $('jalanan').setAttribute('transform',`translate(${-geser} 0)`);
+  $('roda0').setAttribute('transform',`translate(${-x} 30) rotate(${sudut})`);
+  $('roda1').setAttribute('transform',`translate(${x} 30) rotate(${sudut})`);
+  $('kendaraan').setAttribute('transform',`rotate(${-now_.angkat} ${-x} 30)`);
+  $('badan').setAttribute('transform',`translate(0 ${now_.susp}) rotate(${now_.miring})`);
+  $('paku').innerHTML=[-x,x].map(p=>`<circle cx="${p}" cy="30" r="3.5" fill="#ff3b6b" stroke="#fff"/>`).join('')+`<circle cy="${now_.susp}" r="3.5" fill="#ff3b6b" stroke="#fff"/>`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

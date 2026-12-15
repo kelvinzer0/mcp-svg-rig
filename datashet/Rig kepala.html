@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rig kepala</title>
+<meta name="claude:search" content="Demo rig kepala SVG dengan leher, alis, mata, kedip, dan mulut. Pilih ekspresi atau geser tiap kontrol sendiri.">
+<style>
+:root{box-sizing:border-box;--bg:#eeeaf3;--stage:#fff;--ink:#2b2438;--line:#c9c0d8;--on:#60438f;--ont:#fff;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1926;--stage:#2a2436;--ink:#eeeaf6;--line:#4c4361;--on:#c2a8f0;--ont:#1d1430;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1926;--stage:#2a2436;--ink:#eeeaf6;--line:#4c4361;--on:#c2a8f0;--ont:#1d1430;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:12px}
+svg{display:block;width:100%;max-height:48vh;background:var(--stage);border-radius:14px}
+.row{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+button{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:inherit}
+button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--ont)}
+label{display:grid;grid-template-columns:100px 1fr 40px;gap:8px;align-items:center;margin:6px 0}
+input{accent-color:var(--on);width:100%}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="-80 -140 160 170" role="img" aria-label="Kepala karakter">
+  <rect x="-14" y="-24" width="28" height="48" rx="14" fill="#d99c78"/>
+  <g id="kepala">
+    <ellipse cx="0" cy="-60" rx="50" ry="56" fill="#f0bb96"/>
+    <path d="M-52-62Q-58-126 0-124Q58-126 52-62Q34-98-10-96Q-36-94-52-62Z" fill="#3b2a26"/>
+    <g id="mataKi"><ellipse rx="11" ry="9" fill="#fff"/><circle class="pupil" r="5" fill="#2b2438"/></g>
+    <g id="mataKa"><ellipse rx="11" ry="9" fill="#fff"/><circle class="pupil" r="5" fill="#2b2438"/></g>
+    <rect id="alisKi" x="-12" y="-3" width="24" height="6" rx="3" fill="#3b2a26"/>
+    <rect id="alisKa" x="-12" y="-3" width="24" height="6" rx="3" fill="#3b2a26"/>
+    <path d="M0-56L-5-40H4" fill="none" stroke="#c4825f" stroke-width="3" stroke-linecap="round"/>
+    <path id="mulut" fill="#7a2f3c" stroke="#7a2f3c" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <circle id="paku" r="3.5" fill="#ff3b6b" stroke="#fff" display="none"/>
+</svg>
+<div class="row" id="mode"></div>
+<div class="row"><button id="pin" aria-pressed="false">Tampilkan paku sendi</button></div>
+<div id="sliders"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const S={leher:['Leher',-35,35],lirikX:['Lirik kiri-kanan',-6,6],lirikY:['Lirik atas-bawah',-4,4],
+ buka:['Buka mata',0,100],alis:['Angkat alis',-6,10],miring:['Miring alis',-20,20],mulut:['Buka mulut',0,100],senyum:['Senyum',-100,100]};
+const p=(leher,lirikX,lirikY,buka,alis,miring,mulut,senyum)=>({leher,lirikX,lirikY,buka,alis,miring,mulut,senyum});
+const s=Math.sin;
+const M={
+ idle:t=>p(s(t*.7)*4,s(t*.5)*4,0,100,0,0,0,35),
+ senang:t=>p(s(t*3)*6,0,0,80,5,-4,40,100),
+ sedih:()=>p(-10,0,3,65,2,-16,0,-80),
+ marah:t=>p(s(t*14)*2,0,0,75,-5,18,15,-70),
+ kaget:()=>p(0,0,-1,100,10,0,90,0),
+ bicara:t=>p(s(t*1.5)*4,0,0,100,1,0,Math.abs(s(t*7)*s(t*2.3))*70,25),
+ manual:()=>manual
+};
+const now_={},manual={};let mode,t=0;
+for(const k in S){
+  const [label,min,max]=S[k];now_[k]=manual[k]=k==='buka'?100:0;
+  $('sliders').insertAdjacentHTML('beforeend',`<label>${label}<input type="range" id="s-${k}" min="${min}" max="${max}"><output id="o-${k}"></output></label>`);
+  $('s-'+k).oninput=e=>{if(mode!=='manual'){Object.assign(manual,now_);setMode('manual')}manual[k]=+e.target.value};
+}
+for(const m in M){
+  const b=document.createElement('button');b.textContent=m[0].toUpperCase()+m.slice(1);b.dataset.m=m;
+  b.onclick=()=>{if(m==='manual')Object.assign(manual,now_);setMode(m)};$('mode').append(b);
+}
+function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))}
+setMode(matchMedia('(prefers-reduced-motion: reduce)').matches?'manual':'idle');
+$('pin').onclick=()=>{const on=$('pin').getAttribute('aria-pressed')!=='true';$('pin').setAttribute('aria-pressed',on);$('paku').setAttribute('display',on?'inline':'none')};
+
+let last;
+function frame(now){
+  const dt=Math.min((now-(last??now))/1000,.05);last=now;t+=dt;
+  const target=M[mode](t), f=1-Math.pow(.82,dt*60);
+  for(const k in S){
+    now_[k]+=(target[k]-now_[k])*f;
+    $('s-'+k).value=now_[k];$('o-'+k).value=Math.round(now_[k]);
+  }
+  const n=now_, kedip=mode!=='manual'&&t%3.5<.12?.1:1;
+  $('kepala').setAttribute('transform',`rotate(${n.leher})`);
+  for(const [id,x,a] of [['Ki',-19,1],['Ka',19,-1]]){
+    $('mata'+id).setAttribute('transform',`translate(${x} -60) scale(1 ${Math.max(.08,n.buka/100*kedip)})`);
+    $('alis'+id).setAttribute('transform',`translate(${x} ${-78-n.alis}) rotate(${n.miring*a})`);
+  }
+  document.querySelectorAll('.pupil').forEach(e=>{e.setAttribute('cx',n.lirikX);e.setAttribute('cy',n.lirikY)});
+  const y=-24, sudut=y-n.senyum*.08, atas=y+n.senyum*.08, bawah=atas+n.mulut*.24;
+  $('mulut').setAttribute('d',`M-18 ${sudut}Q0 ${atas} 18 ${sudut}Q0 ${bawah} -18 ${sudut}Z`);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
